@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Email Verifier</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #101828;
+      --muted: #475467;
+      --border: #d0d5dd;
+      --accent: #0b6bcb;
+      --good: #067647;
+      --bad: #b42318;
+      --warn: #b54708;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: linear-gradient(160deg, #eef4ff 0%, #f7fafc 100%);
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 28px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    textarea {
+      width: 100%;
+      min-height: 130px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      resize: vertical;
+    }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .error {
+      color: var(--bad);
+      background: #fef3f2;
+      border: 1px solid #fecdca;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+    .output {
+      width: 100%;
+      min-height: 90px;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      background: #f8fafc;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      padding: 10px 8px;
+    }
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    .valid {
+      color: var(--good);
+      font-weight: 600;
+    }
+    .quota-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .quota-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: #f8fafc;
+      font-size: 13px;
+    }
+    .quota-title {
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Email Verifier Dashboard</h1>
+      <div class="muted">Paste 1 to {{ max_emails }} emails (comma, space, semicolon, or newline separated). Output gives only valid emails for copy/paste.</div>
+      <form method="post">
+        <textarea name="emails" placeholder="alice@company.com,bob@company.com">{{ raw_input }}</textarea>
+        <div class="row">
+          <button type="submit">Verify Emails</button>
+        </div>
+      </form>
+      {% for e in errors %}
+      <div class="error">{{ e }}</div>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <strong>Valid emails (copy this):</strong>
+      <textarea class="output" readonly>{{ valid_output }}</textarea>
+    </div>
+
+    {% if provider_states %}
+    <div class="card">
+      <strong>Provider Quota Status</strong>
+      <div class="quota-grid" style="margin-top: 10px;">
+        {% for p in provider_states %}
+        <div class="quota-card">
+          <div class="quota-title">{{ p.provider_id }}</div>
+          <div>Used: {{ p.used }} / {{ p.limit }}</div>
+          <div>Remaining: {{ p.remaining }}</div>
+          <div>Stop at: {{ p.stop_at }}</div>
+          <div>Cycle: {{ p.cycle_start }} to {{ p.cycle_end }}</div>
+          <div>Status: {% if p.active %}<span class="valid">ACTIVE</span>{% else %}PAUSED{% endif %}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if valid_rows %}
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Result</th>
+            <th>Score</th>
+            <th>Decision</th>
+            <th>Provider</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in valid_rows %}
+          <tr>
+            <td>{{ row.email }}</td>
+            <td>{{ row.status }}</td>
+            <td>{{ row.result }}</td>
+            <td>{{ row.score }}</td>
+            <td class="valid">{{ row.decision }}</td>
+            <td>{{ row.provider }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</body>
+</html>
